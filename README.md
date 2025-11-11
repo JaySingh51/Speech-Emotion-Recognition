@@ -1,5 +1,32 @@
 # Speech Emotion Analyzer
 
+## Quick Start
+
+### 1. Set Up Virtual Environment
+
+**Windows:**
+```bash
+setup_env.bat
+```
+
+**Linux/macOS:**
+```bash
+chmod +x setup_env.sh
+./setup_env.sh
+```
+
+Or manually:
+```bash
+python -m venv venv
+# Windows: venv\Scripts\activate.bat
+# Linux/macOS: source venv/bin/activate
+pip install -r requirements.txt
+```
+
+For detailed setup instructions, see [VENV_SETUP.md](VENV_SETUP.md).
+
+---
+
 * The idea behind creating this project was to build a machine learning model that could detect emotions from the speech we have with each other all the time. Nowadays personalization is something that is needed in all the things we experience everyday. 
 
 * So why not have a emotion detector that will guage your emotions and in the future recommend you different things based on your mood. 

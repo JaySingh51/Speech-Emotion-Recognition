@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Speech Emotion Analyzer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+            background: #fafafa;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: #1a1a1a;
+        }
+
+        .container {
+            background: #ffffff;
+            border-radius: 8px;
+            border: 1px solid #e5e5e5;
+            max-width: 700px;
+            width: 100%;
+            padding: 48px;
+            animation: fadeIn 0.4s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            color: #1a1a1a;
+            text-align: center;
+            margin-bottom: 8px;
+            font-size: 2em;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #6b6b6b;
+            margin-bottom: 40px;
+            font-size: 0.95em;
+            font-weight: 400;
+        }
+
+        .upload-area {
+            border: 2px dashed #d0d0d0;
+            border-radius: 6px;
+            padding: 48px 32px;
+            text-align: center;
+            margin-bottom: 24px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            background: #fafafa;
+        }
+
+        .upload-area:hover {
+            border-color: #1a1a1a;
+            background: #f5f5f5;
+        }
+
+        .upload-area.dragover {
+            border-color: #1a1a1a;
+            background: #f0f0f0;
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            color: #6b6b6b;
+            margin-bottom: 16px;
+            opacity: 0.6;
+        }
+
+        .upload-text {
+            font-size: 1em;
+            color: #1a1a1a;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .upload-hint {
+            color: #6b6b6b;
+            font-size: 0.875em;
+            font-weight: 400;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .btn {
+            background: #1a1a1a;
+            color: white;
+            border: none;
+            padding: 12px 32px;
+            border-radius: 4px;
+            font-size: 0.95em;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: block;
+            margin: 24px auto;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: #2a2a2a;
+        }
+
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            background: #d0d0d0;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .spinner {
+            border: 2px solid #e5e5e5;
+            border-top: 2px solid #1a1a1a;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+            margin-top: 30px;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-card {
+            background: #1a1a1a;
+            color: white;
+            padding: 32px;
+            border-radius: 6px;
+            margin-bottom: 24px;
+            text-align: center;
+        }
+
+        .result-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+
+        .result-emotion {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin: 10px 0;
+            text-transform: capitalize;
+        }
+
+        .result-confidence {
+            font-size: 1.2em;
+            opacity: 0.95;
+        }
+
+        .predictions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .prediction-item {
+            background: #fafafa;
+            padding: 16px;
+            border-radius: 4px;
+            text-align: center;
+            border: 1px solid #e5e5e5;
+        }
+
+        .prediction-label {
+            font-size: 0.85em;
+            color: #6b6b6b;
+            margin-bottom: 8px;
+            text-transform: capitalize;
+            font-weight: 500;
+        }
+
+        .prediction-bar {
+            background: #e5e5e5;
+            height: 6px;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .prediction-fill {
+            background: #1a1a1a;
+            height: 100%;
+            transition: width 0.4s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.65em;
+            font-weight: 500;
+        }
+
+        .prediction-percent {
+            font-size: 0.875em;
+            color: #1a1a1a;
+            font-weight: 600;
+        }
+
+        .error {
+            background: #fff5f5;
+            color: #c53030;
+            padding: 12px 16px;
+            border-radius: 4px;
+            margin-top: 20px;
+            display: none;
+            border: 1px solid #fed7d7;
+            font-size: 0.9em;
+        }
+
+        .file-info {
+            margin-top: 16px;
+            padding: 12px 16px;
+            background: #fafafa;
+            border-radius: 4px;
+            font-size: 0.875em;
+            color: #6b6b6b;
+            border: 1px solid #e5e5e5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎤 Speech Emotion Analyzer</h1>
+        <p class="subtitle">Upload an audio file to detect emotions in speech</p>
+
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">📁</div>
+            <div class="upload-text">Drag & Drop your audio file here</div>
+            <div class="upload-hint">or click to browse</div>
+            <div class="upload-hint">Supported: WAV, MP3, M4A, FLAC, OGG</div>
+            <input type="file" id="fileInput" accept="audio/*">
+        </div>
+
+        <div class="file-info" id="fileInfo" style="display: none;"></div>
+
+        <button class="btn" id="analyzeBtn" onclick="analyzeAudio()" disabled>Analyze Emotion</button>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p style="margin-top: 16px; color: #6b6b6b; font-size: 0.9em;">Processing audio file...</p>
+        </div>
+
+        <div class="error" id="error"></div>
+
+        <div class="results" id="results">
+            <div class="result-card">
+                <div class="result-label">Detected Emotion</div>
+                <div class="result-emotion" id="resultEmotion"></div>
+                <div class="result-confidence">
+                    Confidence: <span id="resultConfidence"></span>%
+                </div>
+            </div>
+
+            <h3 style="margin: 24px 0 16px 0; color: #1a1a1a; font-size: 1.1em; font-weight: 600;">All Predictions</h3>
+            <div class="predictions-grid" id="predictionsGrid"></div>
+        </div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const error = document.getElementById('error');
+        const fileInfo = document.getElementById('fileInfo');
+
+        let selectedFile = null;
+
+        // Click to upload
+        uploadArea.addEventListener('click', () => fileInput.click());
+
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileSelect(files[0]);
+            }
+        });
+
+        // File input change
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+
+        function handleFileSelect(file) {
+            // Check file type
+            const allowedExtensions = ['wav', 'mp3', 'm4a', 'flac', 'ogg'];
+            const fileExtension = file.name.split('.').pop().toLowerCase();
+
+            if (!allowedExtensions.includes(fileExtension)) {
+                showError('Invalid file type. Please upload a WAV, MP3, M4A, FLAC, or OGG file.');
+                return;
+            }
+
+            selectedFile = file;
+            analyzeBtn.disabled = false;
+            results.style.display = 'none';
+            error.style.display = 'none';
+
+            // Show file info
+            const fileSize = (file.size / 1024 / 1024).toFixed(2);
+            fileInfo.textContent = `Selected: ${file.name} (${fileSize} MB)`;
+            fileInfo.style.display = 'block';
+        }
+
+        function showError(message) {
+            error.textContent = message;
+            error.style.display = 'block';
+            loading.style.display = 'none';
+            results.style.display = 'none';
+        }
+
+        async function analyzeAudio() {
+            if (!selectedFile) {
+                showError('Please select an audio file first.');
+                return;
+            }
+
+            // Reset UI
+            loading.style.display = 'block';
+            results.style.display = 'none';
+            error.style.display = 'none';
+            analyzeBtn.disabled = true;
+
+            // Create form data
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Failed to analyze audio');
+                }
+
+                // Display results
+                displayResults(data);
+            } catch (err) {
+                showError(err.message || 'An error occurred while processing the audio file.');
+            } finally {
+                loading.style.display = 'none';
+                analyzeBtn.disabled = false;
+            }
+        }
+
+        function displayResults(data) {
+            // Main result
+            const emotionParts = data.emotion.split('_');
+            const gender = emotionParts[0];
+            const emotionType = emotionParts[1];
+            
+            document.getElementById('resultEmotion').textContent = 
+                `${gender.charAt(0).toUpperCase() + gender.slice(1)} - ${emotionType.charAt(0).toUpperCase() + emotionType.slice(1)}`;
+            document.getElementById('resultConfidence').textContent = data.confidence_percent;
+
+            // All predictions
+            const grid = document.getElementById('predictionsGrid');
+            grid.innerHTML = '';
+
+            // Sort predictions by confidence
+            const sortedPredictions = Object.entries(data.all_predictions)
+                .sort((a, b) => b[1] - a[1]);
+
+            sortedPredictions.forEach(([label, confidence]) => {
+                const item = document.createElement('div');
+                item.className = 'prediction-item';
+                
+                const labelParts = label.split('_');
+                const displayLabel = `${labelParts[0].charAt(0).toUpperCase() + labelParts[0].slice(1)} ${labelParts[1].charAt(0).toUpperCase() + labelParts[1].slice(1)}`;
+                
+                item.innerHTML = `
+                    <div class="prediction-label">${displayLabel}</div>
+                    <div class="prediction-bar">
+                        <div class="prediction-fill" style="width: ${confidence * 100}%">
+                            ${confidence * 100 >= 5 ? Math.round(confidence * 100) + '%' : ''}
+                        </div>
+                    </div>
+                    <div class="prediction-percent">${(confidence * 100).toFixed(2)}%</div>
+                `;
+                grid.appendChild(item);
+            });
+
+            results.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
+
